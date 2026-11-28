@@ -1,0 +1,122 @@
+[
+  {
+    "id": "midnight-rain-lofi",
+    "title": "Midnight Rain Protocol",
+    "artist": "Kaito Beats",
+    "album": "Late Night Frequencies",
+    "genre": "Lo-Fi Beats",
+    "duration": 32,
+    "audioUrl": "/audio/midnight-rain-lofi.m4a",
+    "coverUrl": "/covers/midnight-rain-lofi.svg",
+    "accentColor": "#312e81",
+    "fileSize": 505813
+  },
+  {
+    "id": "neon-horizon-synthwave",
+    "title": "Neon Horizon Drive",
+    "artist": "Vespera 1984",
+    "album": "Chrome Dreams",
+    "genre": "Synthwave",
+    "duration": 32,
+    "audioUrl": "/audio/neon-horizon-synthwave.m4a",
+    "coverUrl": "/covers/neon-horizon-synthwave.svg",
+    "accentColor": "#be185d",
+    "fileSize": 514138
+  },
+  {
+    "id": "amber-coffeehouse",
+    "title": "Amber Coffeehouse",
+    "artist": "Clara & The Pines",
+    "album": "Sunday Morning Tape",
+    "genre": "Acoustic",
+    "duration": 32,
+    "audioUrl": "/audio/amber-coffeehouse.m4a",
+    "coverUrl": "/covers/amber-coffeehouse.svg",
+    "accentColor": "#b45309",
+    "fileSize": 510310
+  },
+  {
+    "id": "orbital-drift-ambient",
+    "title": "Orbital Drift",
+    "artist": "Aetheris",
+    "album": "Deep Space Focus",
+    "genre": "Ambient",
+    "duration": 36,
+    "audioUrl": "/audio/orbital-drift-ambient.m4a",
+    "coverUrl": "/covers/orbital-drift-ambient.svg",
+    "accentColor": "#0f766e",
+    "fileSize": 461655
+  },
+  {
+    "id": "velvet-espresso-jazz",
+    "title": "Velvet Espresso",
+    "artist": "Miles Terrace Trio",
+    "album": "Blue Note After Hours",
+    "genre": "Jazz & Soul",
+    "duration": 32,
+    "audioUrl": "/audio/velvet-espresso-jazz.m4a",
+    "coverUrl": "/covers/velvet-espresso-jazz.svg",
+    "accentColor": "#78350f",
+    "fileSize": 508483
+  },
+  {
+    "id": "tokyo-night-drive",
+    "title": "Shibuya Neon Rain",
+    "artist": "Sora Takahashi",
+    "album": "Metropolis 3AM",
+    "genre": "Electronic",
+    "duration": 32,
+    "audioUrl": "/audio/tokyo-night-drive.m4a",
+    "coverUrl": "/covers/tokyo-night-drive.svg",
+    "accentColor": "#4338ca",
+    "fileSize": 511234
+  },
+  {
+    "id": "emerald-canopy-downtempo",
+    "title": "Emerald Canopy",
+    "artist": "Nadia Verde",
+    "album": "Botanical Echoes",
+    "genre": "Downtempo",
+    "duration": 32,
+    "audioUrl": "/audio/emerald-canopy-downtempo.m4a",
+    "coverUrl": "/covers/emerald-canopy-downtempo.svg",
+    "accentColor": "#15803d",
+    "fileSize": 504576
+  },
+  {
+    "id": "solar-flare-house",
+    "title": "Solar Flare Club",
+    "artist": "DJ Solace",
+    "album": "Ibiza Sunset Sessions",
+    "genre": "Deep House",
+    "duration": 32,
+    "audioUrl": "/audio/solar-flare-house.m4a",
+    "coverUrl": "/covers/solar-flare-house.svg",
+    "accentColor": "#ea580c",
+    "fileSize": 506214
+  },
+  {
+    "id": "rainy-window-piano",
+    "title": "Glass Rain Study No. 4",
+    "artist": "Elena Rostova",
+    "album": "Minimalist Piano Works",
+    "genre": "Classical Focus",
+    "duration": 36,
+    "audioUrl": "/audio/rainy-window-piano.m4a",
+    "coverUrl": "/covers/rainy-window-piano.svg",
+    "accentColor": "#475569",
+    "fileSize": 466000
+  },
+  {
+    "id": "stargazer-cinematic",
+    "title": "Stargazer Telemetry",
+    "artist": "Horizon Collective",
+    "album": "Voyager Soundtrack",
+    "genre": "Cinematic",
+    "duration": 32,
+    "audioUrl": "/audio/stargazer-cinematic.m4a",
+    "coverUrl": "/covers/stargazer-cinematic.svg",
+    "accentColor": "#1d4ed8",
+    "fileSize": 510416
+  }
+]

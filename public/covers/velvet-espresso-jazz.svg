@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+  <defs>
+    <linearGradient id="bg-velvet-espresso-jazz" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1c1917"/>
+      <stop offset="55%" stop-color="#78350f"/>
+      <stop offset="100%" stop-color="#09090b"/>
+    </linearGradient>
+    <radialGradient id="glow-velvet-espresso-jazz" cx="0.35" cy="0.3" r="0.7">
+      <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#fbbf24" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="600" height="600" fill="url(#bg-velvet-espresso-jazz)"/>
+  <rect width="600" height="600" fill="url(#glow-velvet-espresso-jazz)"/>
+  
+      <circle cx="300" cy="290" r="175" fill="#111111" stroke="#333333" stroke-width="3"/>
+      <circle cx="300" cy="290" r="135" fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="1.5"/>
+      <circle cx="300" cy="290" r="100" fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="1.5"/>
+      <circle cx="300" cy="290" r="62" fill="#fbbf24"/>
+      <circle cx="300" cy="290" r="14" fill="#111111"/>
+    
+  <rect x="36" y="36" width="128" height="32" rx="16" fill="#000000" fill-opacity="0.45"/>
+  <text x="100" y="57" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="14" font-weight="700" fill="#ffffff" letter-spacing="1.2">JAZZ &amp; SOUL</text>
+  <text x="38" y="520" font-family="system-ui,-apple-system,sans-serif" font-size="34" font-weight="800" fill="#ffffff">Velvet Espresso</text>
+  <text x="38" y="558" font-family="system-ui,-apple-system,sans-serif" font-size="22" font-weight="500" fill="#e5e7eb" fill-opacity="0.85">Miles Terrace Trio</text>
+</svg>

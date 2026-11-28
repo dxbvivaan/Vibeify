@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+  <defs>
+    <linearGradient id="bg-orbital-drift-ambient" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#042f2e"/>
+      <stop offset="55%" stop-color="#0f766e"/>
+      <stop offset="100%" stop-color="#09090b"/>
+    </linearGradient>
+    <radialGradient id="glow-orbital-drift-ambient" cx="0.35" cy="0.3" r="0.7">
+      <stop offset="0%" stop-color="#5eead4" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#5eead4" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="600" height="600" fill="url(#bg-orbital-drift-ambient)"/>
+  <rect width="600" height="600" fill="url(#glow-orbital-drift-ambient)"/>
+  
+      <circle cx="300" cy="300" r="210" fill="none" stroke="#5eead4" stroke-opacity="0.35" stroke-width="2"/>
+      <circle cx="300" cy="300" r="145" fill="none" stroke="#5eead4" stroke-opacity="0.55" stroke-width="3"/>
+      <circle cx="300" cy="300" r="78" fill="#5eead4" fill-opacity="0.22"/>
+      <circle cx="448" cy="195" r="18" fill="#5eead4" fill-opacity="0.9"/>
+    
+  <rect x="36" y="36" width="128" height="32" rx="16" fill="#000000" fill-opacity="0.45"/>
+  <text x="100" y="57" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="14" font-weight="700" fill="#ffffff" letter-spacing="1.2">AMBIENT</text>
+  <text x="38" y="520" font-family="system-ui,-apple-system,sans-serif" font-size="34" font-weight="800" fill="#ffffff">Orbital Drift</text>
+  <text x="38" y="558" font-family="system-ui,-apple-system,sans-serif" font-size="22" font-weight="500" fill="#e5e7eb" fill-opacity="0.85">Aetheris</text>
+</svg>

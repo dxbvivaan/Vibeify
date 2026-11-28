@@ -1,0 +1,163 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --sp-bg-base: #121212;
+    --sp-bg-elevated: #181818;
+    --sp-bg-highlight: #242424;
+    --sp-bg-press: #000000;
+    --sp-green: #1db954;
+    --sp-green-hover: #1ed760;
+    --sp-text-base: #ffffff;
+    --sp-text-subdued: #b3b3b3;
+    --sp-text-muted: #a7a7a7;
+    font-family: 'CircularSp', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    color-scheme: dark;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: #000000;
+    color: #ffffff;
+    overflow: hidden;
+  }
+}
+
+/* Custom Spotify-style dark scrollbars */
+.sp-scroll::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.sp-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sp-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.sp-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.4);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.sp-scroll-thin::-webkit-scrollbar {
+  width: 6px;
+}
+
+.sp-scroll-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sp-scroll-thin::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 9999px;
+}
+
+/* Animated playing equalizer bars */
+@keyframes eq-bar-1 {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+@keyframes eq-bar-2 {
+  0%, 100% { transform: scaleY(0.85); }
+  50% { transform: scaleY(0.25); }
+}
+@keyframes eq-bar-3 {
+  0%, 100% { transform: scaleY(0.5); }
+  50% { transform: scaleY(0.95); }
+}
+@keyframes eq-bar-4 {
+  0%, 100% { transform: scaleY(0.95); }
+  50% { transform: scaleY(0.4); }
+}
+
+.animate-eq-1 { transform-origin: bottom; animation: eq-bar-1 0.85s ease-in-out infinite; }
+.animate-eq-2 { transform-origin: bottom; animation: eq-bar-2 0.72s ease-in-out infinite; }
+.animate-eq-3 { transform-origin: bottom; animation: eq-bar-3 0.95s ease-in-out infinite; }
+.animate-eq-4 { transform-origin: bottom; animation: eq-bar-4 0.65s ease-in-out infinite; }
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes fade-in-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-in {
+  animation: fade-in-up 0.18s ease-out;
+}
+
+/* Liquid Glass UI Surfaces */
+.sp-liquid-bg {
+  background:
+    radial-gradient(ellipse 65% 45% at 72% 14%, rgba(29, 185, 84, 0.14), transparent 62%),
+    radial-gradient(ellipse 55% 45% at 15% 88%, rgba(20, 184, 166, 0.10), transparent 60%),
+    #060807;
+}
+
+.sp-glass-panel {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.075) 0%,
+    rgba(18, 20, 19, 0.72) 48%,
+    rgba(255, 255, 255, 0.025) 100%
+  );
+  backdrop-filter: blur(26px) saturate(165%);
+  -webkit-backdrop-filter: blur(26px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 12px 34px rgba(0, 0, 0, 0.45);
+}
+
+.sp-glass-card {
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.085) 0%,
+    rgba(24, 26, 25, 0.65) 55%,
+    rgba(255, 255, 255, 0.03) 100%
+  );
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.sp-glass-card:hover {
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.12) 0%,
+    rgba(36, 40, 38, 0.72) 55%,
+    rgba(29, 185, 84, 0.08) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.sp-glass-pill {
+  background: rgba(255, 255, 255, 0.075);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}

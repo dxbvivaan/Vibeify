@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+  <defs>
+    <linearGradient id="g-pl-top-50-hits" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f766e"/>
+      <stop offset="55%" stop-color="#14532d"/>
+      <stop offset="100%" stop-color="#1DB954"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="600" fill="url(#g-pl-top-50-hits)"/>
+  <circle cx="490" cy="110" r="200" fill="#2dd4bf" fill-opacity="0.16"/>
+  <circle cx="120" cy="500" r="230" fill="#000000" fill-opacity="0.28"/>
+  <rect x="44" y="44" width="126" height="34" rx="17" fill="#000000" fill-opacity="0.45"/>
+  <circle cx="66" cy="61" r="7" fill="#1DB954"/>
+  <text x="84" y="67" font-family="system-ui,-apple-system,sans-serif" font-size="14" font-weight="800" fill="#ffffff" letter-spacing="1.2">CHARTS</text>
+  <text x="44" y="290" font-family="system-ui,-apple-system,sans-serif" font-size="96" font-weight="900" fill="#ffffff" letter-spacing="-4">TOP 50</text>
+  <rect x="44" y="316" width="512" height="3" fill="#ffffff" fill-opacity="0.25"/>
+  <text x="44" y="378" font-family="system-ui,-apple-system,sans-serif" font-size="44" font-weight="800" fill="#bbf7d0" letter-spacing="-1">Hit Songs</text>
+  <text x="44" y="424" font-family="system-ui,-apple-system,sans-serif" font-size="22" font-weight="500" fill="#ffffff" fill-opacity="0.85">Today's 50 biggest hits worldwide</text>
+</svg>
