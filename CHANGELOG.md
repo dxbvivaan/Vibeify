@@ -1,0 +1,19 @@
+# Changelog
+
+All notable changes and bug fixes to **Vibeify** are documented in this file.
+Every new release bumps the version in `package.json` (`v1.0.0` → `v1.0.1`, etc.), updates this changelog, rebuilds desktop packages (`Vibeify-<version>.dmg` and `Vibeify-<version>-win-x64.zip`), and pushes a matching git tag to GitHub.
+
+## [v1.0.0] - 2026-11-28
+
+### Added
+- Standalone Electron desktop builds for macOS (`Vibeify-1.0.0.dmg`) and Windows x64 (`Vibeify-1.0.0-win-x64.zip`).
+- **Vibeify** branding, custom app icon (`public/vibeify-logo.jpg`), and Liquid Glass UI styling.
+- **Top 50 Hit Songs** built-in playlist (`src/data/top50Hits.json`) with per-track HD album banners.
+- Fast YouTube Music search (`GET /api/search`), public Spotify playlist import (`POST /api/import-public-playlist`), and per-track cover resolution (`POST /api/resolve-covers`).
+- Background stream prefetching (`POST /api/prefetch`) and 512 KB RAM probe cache for faster playback startup.
+- Offline IndexedDB storage for downloaded tracks and local audio imports (`MP3`, `WAV`, `M4A`, `OGG`, `FLAC`, `AAC`).
+
+### Fixed
+- Fixed offline playback stalling at `0:00` by unlocking `AudioContext` synchronously on user click, validating blob MIME types, and guarding offline stream requests.
+- Fixed "tick tick tick" audio crackling by removing mid-stream HTTP/RAM buffer splicing, bypassing Web Audio `createMediaElementSource` resampling, and stabilizing `WaveformScrubber` animation frames.
+- Fixed `.app` port collision with the dev server by dedicating port `34157` (`SERVE_DIST=1`) to packaged desktop builds.

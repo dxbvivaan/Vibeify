@@ -5,7 +5,7 @@ MODE="${1:-dmg}"
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 APP_NAME="Vibeify"
 BUNDLE_ID="com.local.vibeify"
-VERSION="1.0.0"
+VERSION="$(node -p "require('$ROOT_DIR/package.json').version")"
 
 ELECTRON_APP="$ROOT_DIR/node_modules/electron/dist/Electron.app"
 if [ ! -d "$ELECTRON_APP" ]; then

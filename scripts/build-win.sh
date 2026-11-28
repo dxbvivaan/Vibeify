@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 APP_NAME="Vibeify"
-VERSION="1.0.0"
+VERSION="$(node -p "require('$ROOT_DIR/package.json').version")"
 ELECTRON_VER="$(node -p "require('$ROOT_DIR/node_modules/electron/package.json').version")"
 
 STAGE_DIR="$ROOT_DIR/.win-stage"
