@@ -1,7 +1,15 @@
 # Changelog
 
 All notable changes and bug fixes to **Vibeify** are documented in this file.
-Every new release bumps the version in `package.json` (`v1.0.0` → `v1.0.1`, etc.), updates this changelog, rebuilds desktop packages (`Vibeify-<version>.dmg` and `Vibeify-<version>-win-x64.zip`), and pushes a matching git tag to GitHub.
+Every new release bumps the version in `package.json` (`v1.0.0` → `v1.0.1`, etc.), updates this changelog, rebuilds desktop packages (`Vibeify-<version>.dmg`, `Vibeify-<version>-win-x64.zip`, `Vibeify-<version>-win-arm64.zip`), and pushes a matching git tag to GitHub.
+
+## [v1.0.1] - 2026-11-28
+
+### Added
+- Native **Windows ARM64** portable desktop build (`Vibeify-1.0.1-win-arm64.zip`) bundling Electron `win32-arm64` and `yt-dlp_arm64.exe` via `npm run build:win-arm64`.
+
+### Changed
+- Refactored `scripts/build-win.sh` to support `x64`, `arm64`, and `all` target builds from a single parameterized pipeline.
 
 ## [v1.0.0] - 2026-11-28
 

@@ -124,9 +124,13 @@ npm run build
   ```bash
   npm run build:pkg
   ```
-- **Windows x64 Portable Bundle** (outputs `release/Vibeify-1.0.0-win-x64.zip` containing `Vibeify.exe` and `yt-dlp.exe`):
+- **Windows x64 Portable Bundle** (outputs `release/Vibeify-<version>-win-x64.zip` containing `Vibeify.exe` and `yt-dlp.exe`):
   ```bash
   npm run build:win
+  ```
+- **Windows ARM64 Portable Bundle** (outputs `release/Vibeify-<version>-win-arm64.zip` containing native ARM64 `Vibeify.exe` and `yt-dlp_arm64.exe`):
+  ```bash
+  npm run build:win-arm64
   ```
 
 ---

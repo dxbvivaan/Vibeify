@@ -1,7 +1,7 @@
 {
   "name": "spotify-replica",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "scripts": {
     "dev": "concurrently -k -n API,WEB -c cyan,green \"npm run dev:server\" \"npm run dev:client\"",
@@ -12,7 +12,8 @@
     "preview": "vite preview",
     "build:pkg": "bash scripts/build-mac.sh pkg",
     "build:dmg": "bash scripts/build-mac.sh dmg",
-    "build:win": "bash scripts/build-win.sh",
+    "build:win": "bash scripts/build-win.sh x64",
+    "build:win-arm64": "bash scripts/build-win.sh arm64",
     "start": "npm run build && concurrently -k -n API,WEB -c cyan,green \"npm run dev:server\" \"vite preview --host 127.0.0.1 --port 5173 --strictPort\""
   },
   "dependencies": {
