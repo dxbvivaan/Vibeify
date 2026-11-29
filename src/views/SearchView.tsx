@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Globe, Loader2, Pause, Play, Search } from 'lucide-react';
 import { BROWSE_GENRES } from '../data/catalog';
 import { useLibrary } from '../context/LibraryContext';
@@ -25,8 +25,46 @@ export const SearchView: React.FC<SearchViewProps> = ({
 
   const [onlineResults, setOnlineResults] = useState<Track[]>([]);
   const [searchingOnline, setSearchingOnline] = useState(false);
+  const searchSeqRef = useRef(0);
 
   const trimmed = query.trim().toLowerCase();
+
+  useEffect(() => {
+    const raw = query.trim();
+    if (!raw || raw.startsWith(':') || raw.length < 2) {
+      setOnlineResults([]);
+      setSearchingOnline(false);
+      return;
+    }
+
+    const seq = ++searchSeqRef.current;
+    const timer = setTimeout(async () => {
+      setSearchingOnline(true);
+      try {
+        const tracks = await searchOnline(raw);
+        if (searchSeqRef.current !== seq) return;
+        setOnlineResults(tracks);
+        if (tracks.length > 0) {
+          prefetchTracks(tracks.slice(0, 3));
+        }
+      } catch (err) {
+        if (searchSeqRef.current !== seq) return;
+        const msg = err instanceof Error ? err.message : 'Online search failed';
+        pushToast(
+          msg.includes('Failed to fetch')
+            ? 'Local yt-dlp backend offline — start with "npm run dev".'
+            : msg,
+          'error'
+        );
+      } finally {
+        if (searchSeqRef.current === seq) {
+          setSearchingOnline(false);
+        }
+      }
+    }, 280);
+
+    return () => clearTimeout(timer);
+  }, [query, searchOnline, prefetchTracks, pushToast]);
 
   const matchingTracks = useMemo(() => {
     if (!trimmed) return [];

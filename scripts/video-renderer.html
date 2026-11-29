@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Vibeify Real-Clip Video Compositor</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #000; overflow: hidden; }
+    canvas { display: block; width: 1280px; height: 720px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1280" height="720"></canvas>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const W = 1280;
+    const H = 720;
+
+    const assets = {
+      logo: null,
+      macDialog: null,
+      macSettings: null,
+      vibeifyWorking: null,
+      clips: {} // { clipName: [Image, ...] }
+    };
+
+    function loadImg(src) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    window.loadAllAssets = async ({ logoUrl, macDialogUrl, macSettingsUrl, vibeifyWorkingUrl, clipMap }) => {
+      assets.logo = await loadImg(logoUrl);
+      assets.macDialog = await loadImg(macDialogUrl);
+      assets.macSettings = await loadImg(macSettingsUrl);
+      assets.vibeifyWorking = await loadImg(vibeifyWorkingUrl);
+      for (const [name, urls] of Object.entries(clipMap)) {
+        const imgs = [];
+        for (const u of urls) {
+          const im = await loadImg(u);
+          if (im) imgs.push(im);
+        }
+        assets.clips[name] = imgs;
+      }
+      return true;
+    };
+
+    const clamp = (v, min = 0, max = 1) => Math.max(min, Math.min(max, v));
+    const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t), 3);
+    const sub = (t, start, dur) => clamp((t - start) / dur);
+    const sceneAlpha = (t, start, end, fade = 0.4) => {
+      if (t < start || t > end) return 0;
+      return Math.min(clamp((t - start) / fade), clamp((end - t) / fade));
+    };
+
+    function roundRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+    }
+
+    function drawBackground(t, accent1 = '#facc15', accent2 = '#ef4444') {
+      const bg = ctx.createLinearGradient(0, 0, W, H);
+      bg.addColorStop(0, '#06070b');
+      bg.addColorStop(0.5, '#0b0e17');
+      bg.addColorStop(1, '#06080e');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      const x1 = 220 + Math.sin(t * 0.4) * 50;
+      const y1 = 160 + Math.cos(t * 0.3) * 35;
+      const g1 = ctx.createRadialGradient(x1, y1, 10, x1, y1, 360);
+      g1.addColorStop(0, accent1 + '2a');
+      g1.addColorStop(1, 'transparent');
+      ctx.fillStyle = g1;
+      ctx.fillRect(0, 0, W, H);
+
+      const x2 = 1050 + Math.cos(t * 0.35) * 60;
+      const y2 = 550 + Math.sin(t * 0.45) * 40;
+      const g2 = ctx.createRadialGradient(x2, y2, 10, x2, y2, 360);
+      g2.addColorStop(0, accent2 + '24');
+      g2.addColorStop(1, 'transparent');
+      ctx.fillStyle = g2;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    function drawGlass(x, y, w, h, r = 20, alpha = 1, border = 'rgba(255,255,255,0.18)', fill = 'rgba(12,15,24,0.82)') {
+      ctx.save();
+      ctx.globalAlpha *= alpha;
+      roundRect(x, y, w, h, r);
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = border;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawText(text, x, y, {
+      size = 28, weight = '700', color = '#ffffff', align = 'center', alpha = 1, maxWidth = 1160
+    } = {}) {
+      ctx.save();
+      ctx.globalAlpha *= alpha;
+      ctx.font = `${weight} ${size}px -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif`;
+      ctx.fillStyle = color;
+      ctx.textAlign = align;
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, x, y, maxWidth);
+      ctx.restore();
+    }
+
+    function drawPill(x, y, text, bg, border, color, alpha = 1, size = 16) {
+      ctx.save();
+      ctx.globalAlpha *= alpha;
+      ctx.font = `700 ${size}px -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif`;
+      const w = ctx.measureText(text).width + 32;
+      const h = size + 18;
+      roundRect(x - w / 2, y - h / 2, w, h, h / 2);
+      ctx.fillStyle = bg;
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = border;
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, x, y + 1);
+      ctx.restore();
+    }
+
+    function drawLogo(cx, cy, size, alpha = 1) {
+      ctx.save();
+      ctx.globalAlpha *= alpha;
+      ctx.beginPath();
+      ctx.arc(cx, cy, size / 2, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.clip();
+      if (assets.logo) ctx.drawImage(assets.logo, cx - size / 2, cy - size / 2, size, size);
+      ctx.restore();
+      ctx.save();
+      ctx.globalAlpha *= alpha;
+      ctx.beginPath();
+      ctx.arc(cx, cy, size / 2 + 1.5, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(250,204,21,0.65)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Draw a real recorded clip inside a crisp macOS window frame
+    function drawClipFrame(clipName, localT, clipDur, x, y, w, h, alpha = 1, label = '') {
+      const imgs = assets.clips[clipName] || [];
+      if (!imgs.length) return;
+      const idx = Math.min(imgs.length - 1, Math.floor((clamp(localT / clipDur)) * imgs.length));
+      const img = imgs[idx];
+
+      ctx.save();
+      ctx.globalAlpha *= alpha;
+
+      // Drop shadow
+      ctx.shadowColor = 'rgba(0,0,0,0.65)';
+      ctx.shadowBlur = 36;
+      ctx.shadowOffsetY = 16;
+      roundRect(x, y, w, h, 18);
+      ctx.fillStyle = '#0a0c12';
+      ctx.fill();
+      ctx.restore();
+
+      // Clip contents
+      ctx.save();
+      ctx.globalAlpha *= alpha;
+      roundRect(x, y, w, h, 18);
+      ctx.clip();
+
+      // macOS titlebar
+      ctx.fillStyle = '#141722';
+      ctx.fillRect(x, y, w, 32);
+      ['#ff5f57', '#febc2e', '#28c840'].forEach((col, i) => {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(x + 18 + i * 18, y + 16, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      if (label) {
+        drawText(label, x + w / 2, y + 16, { size: 13, weight: '600', color: 'rgba(255,255,255,0.55)', alpha });
+      }
+
+      // Draw image fitted inside remaining frame
+      const contentY = y + 32;
+      const contentH = h - 32;
+      ctx.drawImage(img, x, contentY, w, contentH);
+      ctx.restore();
+
+      // Crisp border
+      ctx.save();
+      ctx.globalAlpha *= alpha;
+      roundRect(x, y, w, h, 18);
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawImageContained(img, x, y, w, h, alpha = 1, radius = 16, privacyMasks = []) {
+      if (!img) return;
+      ctx.save();
+      ctx.globalAlpha *= alpha;
+      roundRect(x, y, w, h, radius);
+      ctx.clip();
+      const scale = Math.min(w / img.width, h / img.height);
+      const dw = img.width * scale;
+      const dh = img.height * scale;
+      const dx = x + (w - dw) / 2;
+      const dy = y + (h - dh) / 2;
+      ctx.fillStyle = '#090b10';
+      ctx.fillRect(x, y, w, h);
+      ctx.drawImage(img, dx, dy, dw, dh);
+
+      // Privacy masks (normalized 0..1 coordinates relative to image)
+      for (const m of privacyMasks) {
+        const mx = dx + m.x * dw;
+        const my = dy + m.y * dh;
+        const mw = m.w * dw;
+        const mh = m.h * dh;
+        ctx.fillStyle = '#1e1f24';
+        roundRect(mx, my, mw, mh, 8);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        if (m.label) {
+          drawText(m.label, mx + mw / 2, my + mh / 2, {
+            size: Math.max(10, Math.round(mh * 0.36)),
+            weight: '600',
+            color: 'rgba(255,255,255,0.65)',
+            alpha
+          });
+        }
+      }
+      ctx.restore();
+
+      ctx.save();
+      ctx.globalAlpha *= alpha;
+      roundRect(x, y, w, h, radius);
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Crisp animated macOS pointer cursor + optional click ripple
+    function drawCursor(cx, cy, clickProgress = 0, alpha = 1) {
+      ctx.save();
+      ctx.globalAlpha *= alpha;
+
+      // Click ripple ring
+      if (clickProgress > 0 && clickProgress < 1) {
+        const r = 8 + clickProgress * 28;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(250, 204, 21, ${1 - clickProgress})`;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+
+      const pressScale = (clickProgress > 0 && clickProgress < 0.35) ? 0.86 : 1;
+      ctx.translate(cx, cy);
+      ctx.scale(pressScale, pressScale);
+
+      // Shadow
+      ctx.shadowColor = 'rgba(0,0,0,0.65)';
+      ctx.shadowBlur = 8;
+      ctx.shadowOffsetY = 3;
+
+      // Classic macOS arrow path
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, 26);
+      ctx.lineTo(6.5, 20.5);
+      ctx.lineTo(11.5, 31);
+      ctx.lineTo(15.5, 29);
+      ctx.lineTo(10.5, 18.5);
+      ctx.lineTo(19, 18.5);
+      ctx.closePath();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawLowerThird(stepTag, headline, subline, accent, alpha = 1) {
+      drawGlass(48, H - 108, W - 96, 84, 18, alpha, accent + '66', 'rgba(8,10,16,0.9)');
+      drawPill(148, H - 66, stepTag, accent + '26', accent + '88', '#ffffff', alpha, 14);
+      drawText(headline, 248, H - 78, { size: 23, weight: '800', align: 'left', maxWidth: 940, alpha });
+      drawText(subline, 248, H - 48, { size: 16, weight: '500', align: 'left', color: 'rgba(255,255,255,0.75)', maxWidth: 940, alpha });
+    }
+
+    function drawProgress(t, totalT, accent = '#facc15') {
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      ctx.fillRect(0, H - 4, W, 4);
+      ctx.fillStyle = accent;
+      ctx.fillRect(0, H - 4, W * clamp(t / totalT), 4);
+    }
+
+    // =========================================================
+    // 1. PROMO VIDEO (32.5s — synced to 32.25s TTS)
+    // =========================================================
+    function renderPromo(t, totalT) {
+      drawBackground(t, '#facc15', '#ef4444');
+
+      // 0 - 6.5s: Live Vibeify Home + Hero Overlay
+      const a1 = sceneAlpha(t, 0, 6.8);
+      if (a1 > 0) {
+        drawClipFrame('app_home', t, 6.5, 90, 34, 1100, 565, a1, 'Vibeify Desktop — Live App Preview');
+        drawLowerThird('VIBEIFY v1.0.4', 'Zero-Ad Liquid Glass Music Streaming', 'Desktop (macOS & Windows) + Mobile (Android & iOS)', '#facc15', a1);
+      }
+
+      // 6.4 - 13.5s: Live Search & Playback
+      const a2 = sceneAlpha(t, 6.4, 13.8);
+      if (a2 > 0) {
+        drawClipFrame('app_search', t - 6.4, 7.0, 90, 34, 1100, 565, a2, 'Vibeify — Instant Real-Time Search & Streaming');
+        drawLowerThird('STREAM & SAVE', 'Instant Search, Playback & Offline IndexedDB Cache', 'Save any track locally to listen without Wi-Fi', '#38bdf8', a2);
+      }
+
+      // 13.4 - 20.5s: Live 6-Band Equalizer + Tech Stack
+      const a3 = sceneAlpha(t, 13.4, 20.8);
+      if (a3 > 0) {
+        drawClipFrame('app_eq', t - 13.4, 7.0, 56, 38, 760, 480, a3, 'Vibeify — Built-in 6-Band Equalizer');
+        // Tech stack panel on the right
+        drawGlass(842, 38, 384, 480, 20, a3, 'rgba(250,204,21,0.4)');
+        drawLogo(1034, 98, 60, a3);
+        drawText('What Vibeify Uses', 1034, 152, { size: 24, weight: '800', alpha: a3 });
+        const stack = [
+          ['Frontend', 'React 18 + Tailwind CSS'],
+          ['Backend', 'Node.js + Express'],
+          ['Audio Engine', 'yt-dlp + Web Audio EQ'],
+          ['Offline', 'IndexedDB Binary Cache'],
+          ['Packaging', 'Electron + Capacitor']
+        ];
+        stack.forEach(([k, v], i) => {
+          const sy = 205 + i * 56;
+          drawGlass(864, sy, 340, 46, 12, a3, 'rgba(255,255,255,0.12)', 'rgba(255,255,255,0.05)');
+          drawText(k, 882, sy + 23, { size: 14, weight: '700', align: 'left', color: '#fde047', alpha: a3 });
+          drawText(v, 1188, sy + 23, { size: 14, weight: '600', align: 'right', color: '#e2e8f0', alpha: a3 });
+        });
+        drawLowerThird('TECH STACK', 'Modern Open Architecture Under the Hood', 'Web Audio API 6-band EQ • Express • yt-dlp • Electron • Capacitor', '#facc15', a3);
+      }
+
+      // 20.4 - 32.5s: Live GitHub Releases Assets
+      const a4 = sceneAlpha(t, 20.4, 32.8);
+      if (a4 > 0) {
+        drawClipFrame('github_assets', t - 20.4, 12.0, 90, 34, 1100, 565, a4, 'github.com/dxbvivaan/Vibeify/releases/tag/v1.0.4');
+        drawLowerThird('DOWNLOAD FREE', 'github.com/dxbvivaan/Vibeify/releases', 'Grab .dmg (Mac), .zip/.exe (Windows), .apk (Android), or .ipa (iOS)', '#4ade80', a4);
+      }
+
+      drawProgress(t, totalT, '#facc15');
+    }
+
+    // =========================================================
+    // 2. macOS DMG GUIDE (30.0s — synced to 29.81s TTS)
+    // =========================================================
+    function renderDmg(t, totalT) {
+      drawBackground(t, '#a78bfa', '#38bdf8');
+
+      // 0 - 8.2s: Real GitHub Releases Assets + animated cursor clicking Vibeify-1.0.4.dmg
+      const a1 = sceneAlpha(t, 0, 8.2);
+      if (a1 > 0) {
+        drawClipFrame('github_assets', t, 8.0, 90, 34, 1100, 565, a1, 'GitHub Releases — Download Vibeify-1.0.4.dmg');
+        // Animate cursor moving from center-right down-left onto Vibeify-1.0.4.dmg link
+        const moveP = easeOutCubic(sub(t, 1.0, 2.2));
+        const cx = 780 + (295 - 780) * moveP;
+        const cy = 220 + (398 - 220) * moveP;
+        const clickP = t > 3.5 ? sub(t, 3.5, 0.7) : 0;
+        // Highlight box around download link once cursor arrives
+        if (t > 2.6) {
+          const ha = clamp((t - 2.6) / 0.4) * a1;
+          drawGlass(195, 376, 330, 42, 10, ha, '#facc15', 'rgba(250,204,21,0.14)');
+        }
+        if (t > 3.8) {
+          const da = clamp((t - 3.8) / 0.4) * a1;
+          drawPill(990, 110, '⬇ Downloading Vibeify-1.0.4.dmg', 'rgba(74,222,128,0.2)', '#4ade80', '#bbf7d0', da, 15);
+        }
+        drawCursor(cx, cy, clickP, a1);
+        drawLowerThird('STEP 1', 'Download Vibeify-1.0.4.dmg from GitHub Releases', 'Open github.com/dxbvivaan/Vibeify/releases → Click Vibeify-1.0.4.dmg', '#a78bfa', a1);
+      }
+
+      // 7.9 - 14.5s: Drag DMG to Applications with animated cursor
+      const a2 = sceneAlpha(t, 7.9, 14.5);
+      if (a2 > 0) {
+        drawGlass(160, 62, 960, 510, 24, a2, 'rgba(167,139,250,0.45)');
+        drawText('Vibeify-1.0.4.dmg', 640, 112, { size: 24, weight: '700', color: '#ddd6fe', alpha: a2 });
+        const dragP = easeOutCubic(sub(t, 9.2, 2.6));
+        const iconX = 400 + (880 - 400) * dragP;
+        drawLogo(400, 300, 150, a2 * 0.35);
+        drawText('Vibeify.app', 400, 412, { size: 22, weight: '700', alpha: a2 });
+        drawText('➜', 640, 300, { size: 64, weight: '800', color: '#a78bfa', alpha: a2 });
+        drawGlass(780, 215, 200, 170, 24, a2, '#38bdf8', 'rgba(56,189,248,0.16)');
+        drawText('📁', 880, 300, { size: 78, alpha: a2 });
+        drawText('Applications', 880, 412, { size: 22, weight: '700', alpha: a2 });
+        // Moving app icon + cursor
+        drawLogo(iconX, 300, 138, a2);
+        drawCursor(iconX + 14, 314, t > 11.9 ? sub(t, 11.9, 0.6) : 0, a2);
+        drawLowerThird('STEP 2', 'Double-click the DMG & Drag Vibeify to Applications', 'Copy Vibeify.app into Applications, then double-click to open', '#a78bfa', a2);
+      }
+
+      // 14.2 - 23.2s: Real MacBook Gatekeeper & System Settings (Apple ID & name masked!)
+      const a3 = sceneAlpha(t, 14.2, 23.2);
+      if (a3 > 0) {
+        drawImageContained(assets.macDialog, 64, 48, 360, 520, a3, 20);
+        drawImageContained(assets.macSettings, 452, 48, 764, 520, a3, 20, [
+          { x: 0.298, y: 0.103, w: 0.125, h: 0.068, label: 'Apple Account' }
+        ]);
+        drawPill(244, 534, '1. Click "Done"', '#a78bfa', '#ddd6fe', '#0f172a', a3, 15);
+        drawPill(834, 534, '2. System Settings → Privacy & Security → Open Anyway', '#4ade80', '#bbf7d0', '#052e16', a3, 15);
+
+        // Animate cursor: first click Done on dialog, then move to Privacy & Security / Open Anyway
+        const pDone = easeOutCubic(sub(t, 15.0, 1.2));
+        const pMove = easeOutCubic(sub(t, 17.5, 1.8));
+        const cx = t < 17.5 ? 244 : 244 + (834 - 244) * pMove;
+        const cy = t < 17.5 ? (360 + (415 - 360) * pDone) : (415 + (478 - 415) * pMove);
+        const clickP = t >= 16.4 && t < 17.5 ? sub(t, 16.4, 0.6) : (t >= 19.6 ? sub(t, 19.6, 0.7) : 0);
+        drawCursor(cx, cy, clickP, a3);
+
+        drawLowerThird('STEP 3', 'Allow Vibeify in Privacy & Security (One-Time)', 'Click Done → System Settings → Privacy & Security → Open Anyway → Enter Password', '#4ade80', a3);
+      }
+
+      // 22.9 - 30.0s: User's provided Vibeify working screenshot + cursor moving to Download
+      const a4 = sceneAlpha(t, 22.9, 30.5);
+      if (a4 > 0) {
+        drawImageContained(assets.vibeifyWorking, 90, 34, 1100, 565, a4, 20);
+        // Animate cursor onto the Download button on row 1 ("Blinding Lights")
+        const curP = easeOutCubic(sub(t, 24.0, 2.0));
+        const cx = 640 + (988 - 640) * curP;
+        const cy = 440 + (266 - 440) * curP;
+        const clickP = t > 26.2 ? sub(t, 26.2, 0.7) : 0;
+        if (t > 25.8) {
+          drawGlass(926, 248, 112, 36, 18, a4, '#4ade80', 'rgba(74,222,128,0.16)');
+        }
+        drawCursor(cx, cy, clickP, a4);
+        drawLowerThird('READY TO VIBE', 'Vibeify Is Open & Ready on macOS!', 'Search any song instantly, tune the 6-band EQ, and download offline', '#facc15', a4);
+      }
+
+      drawProgress(t, totalT, '#a78bfa');
+    }
+
+    // =========================================================
+    // 3. WINDOWS EXE GUIDE (27.8s — synced to 27.53s TTS)
+    // =========================================================
+    function renderExe(t, totalT) {
+      drawBackground(t, '#38bdf8', '#6366f1');
+
+      const a1 = sceneAlpha(t, 0, 9.5);
+      if (a1 > 0) {
+        drawClipFrame('github_assets', t, 9.5, 90, 34, 1100, 565, a1, 'GitHub Releases — Download Windows ZIP');
+        drawLowerThird('STEP 1', 'Download Vibeify-1.0.4-win-x64.zip (or win-arm64.zip)', 'Open github.com/dxbvivaan/Vibeify/releases → Assets', '#38bdf8', a1);
+      }
+
+      const a2 = sceneAlpha(t, 9.1, 18.5);
+      if (a2 > 0) {
+        drawGlass(160, 62, 960, 510, 24, a2, 'rgba(56,189,248,0.45)');
+        drawGlass(220, 120, 380, 380, 20, a2, '#38bdf8', 'rgba(56,189,248,0.1)');
+        drawText('📦', 410, 230, { size: 74, alpha: a2 });
+        drawText('Vibeify-1.0.4-win-x64.zip', 410, 325, { size: 20, weight: '700', alpha: a2 });
+        drawPill(410, 388, 'Right-click → Extract All...', '#38bdf8', '#bae6fd', '#082f49', a2, 16);
+
+        drawText('➜', 640, 300, { size: 52, weight: '800', color: '#38bdf8', alpha: a2 });
+
+        drawGlass(680, 120, 380, 380, 20, a2, '#facc15', 'rgba(250,204,21,0.1)');
+        drawLogo(870, 230, 104, a2);
+        drawText('Vibeify.exe', 870, 325, { size: 24, weight: '800', color: '#fde047', alpha: a2 });
+        drawPill(870, 388, 'Double-click to launch', '#facc15', '#fef08a', '#0f172a', a2, 16);
+
+        drawLowerThird('STEP 2', 'Extract the ZIP & Double-Click Vibeify.exe', 'Always extract the folder first before running Vibeify.exe', '#38bdf8', a2);
+      }
+
+      const a3 = sceneAlpha(t, 18.1, 28.0);
+      if (a3 > 0) {
+        drawGlass(140, 62, 460, 510, 22, a3, '#38bdf8', '#0c4a6e');
+        drawText('Windows protected your PC', 370, 145, { size: 24, weight: '800', alpha: a3 });
+        drawText('Microsoft Defender SmartScreen', 370, 195, { size: 16, weight: '400', color: '#e0f2fe', alpha: a3 });
+        drawText('prevented an unrecognized app.', 370, 222, { size: 16, weight: '400', color: '#e0f2fe', alpha: a3 });
+        drawPill(370, 310, '1. Click "More info"', 'rgba(255,255,255,0.14)', '#bae6fd', '#fff', a3, 17);
+        drawPill(370, 410, '2. Click "Run anyway"', '#facc15', '#fef08a', '#0f172a', a3, 18);
+
+        drawClipFrame('app_home', t - 18.1, 9.5, 628, 86, 560, 460, a3, 'Vibeify Running on Windows');
+        drawLowerThird('STEP 3', 'If SmartScreen Appears: More info → Run anyway', 'One-time prompt on first launch — Vibeify opens immediately', '#facc15', a3);
+      }
+
+      drawProgress(t, totalT, '#38bdf8');
+    }
+
+    // =========================================================
+    // 4. ANDROID APK GUIDE (25.0s — synced to 24.65s TTS)
+    // =========================================================
+    function renderApk(t, totalT) {
+      drawBackground(t, '#4ade80', '#10b981');
+
+      const a1 = sceneAlpha(t, 0, 8.8);
+      if (a1 > 0) {
+        drawClipFrame('github_assets', t, 8.8, 90, 34, 1100, 565, a1, 'GitHub Releases — Download Vibeify-android.apk');
+        drawLowerThird('STEP 1', 'Download Vibeify-android.apk on Your Android Phone', 'Open github.com/dxbvivaan/Vibeify/releases → Tap Vibeify-android.apk', '#4ade80', a1);
+      }
+
+      const a2 = sceneAlpha(t, 8.4, 17.0);
+      if (a2 > 0) {
+        drawGlass(380, 54, 520, 520, 34, a2, '#4ade80', '#0b1220');
+        drawText('Install unknown apps', 640, 128, { size: 26, weight: '800', alpha: a2 });
+        drawGlass(420, 200, 440, 110, 18, a2, '#4ade80', 'rgba(74,222,128,0.14)');
+        drawText('Allow from this source', 446, 255, { size: 20, weight: '700', align: 'left', alpha: a2 });
+        drawGlass(764, 237, 68, 36, 18, a2, '#4ade80', '#4ade80');
+        ctx.save(); ctx.globalAlpha *= a2; ctx.fillStyle = '#052e16';
+        ctx.beginPath(); ctx.arc(812, 255, 13, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        drawText('Tap the APK → Settings → Toggle ON', 640, 395, { size: 19, weight: '600', color: '#86efac', alpha: a2 });
+        drawLowerThird('STEP 2', 'Allow "Install unknown apps" for Your Browser', 'Tap Settings when prompted, toggle Allow from this source, then go back', '#4ade80', a2);
+      }
+
+      const a3 = sceneAlpha(t, 16.6, 25.5);
+      if (a3 > 0) {
+        drawGlass(140, 68, 440, 490, 30, a3, '#4ade80', '#0b1220');
+        drawLogo(360, 190, 110, a3);
+        drawText('Vibeify', 360, 280, { size: 30, weight: '800', alpha: a3 });
+        drawPill(360, 375, 'Tap "Install"', '#4ade80', '#bbf7d0', '#052e16', a3, 18);
+        drawPill(360, 455, 'Then tap "Open"', 'rgba(255,255,255,0.12)', '#4ade80', '#fff', a3, 18);
+
+        drawClipFrame('app_search', t - 16.6, 8.5, 616, 86, 570, 455, a3, 'Vibeify Running on Android');
+        drawLowerThird('STEP 3', 'Tap Install → Open and Start Streaming', 'Search tracks, use the 6-band EQ, and save music offline', '#4ade80', a3);
+      }
+
+      drawProgress(t, totalT, '#4ade80');
+    }
+
+    // =========================================================
+    // 5. iOS IPA GUIDE (28.0s — synced to 27.73s TTS)
+    // =========================================================
+    function renderIpa(t, totalT) {
+      drawBackground(t, '#fb7185', '#f59e0b');
+
+      const a1 = sceneAlpha(t, 0, 8.8);
+      if (a1 > 0) {
+        drawClipFrame('github_assets', t, 8.8, 90, 34, 1100, 565, a1, 'GitHub Releases — Download Vibeify-ios-unsigned.ipa');
+        drawLowerThird('STEP 1', 'Download Vibeify-ios-unsigned.ipa from GitHub', 'Open github.com/dxbvivaan/Vibeify/releases → Assets → Vibeify-ios-unsigned.ipa', '#fb7185', a1);
+      }
+
+      const a2 = sceneAlpha(t, 8.4, 18.2);
+      if (a2 > 0) {
+        drawGlass(220, 62, 840, 500, 26, a2, '#fb7185', 'rgba(18,12,20,0.9)');
+        drawText('Sideload with AltStore / Sideloadly / Xcode', 640, 128, { size: 28, weight: '800', color: '#fecdd3', alpha: a2 });
+        drawGlass(280, 185, 720, 74, 14, a2, 'rgba(255,255,255,0.2)', 'rgba(255,255,255,0.06)');
+        drawText('1. Connect iPhone/iPad & open AltStore or Sideloadly', 310, 222, { size: 19, weight: '600', align: 'left', alpha: a2 });
+        drawGlass(280, 278, 720, 74, 14, a2, 'rgba(255,255,255,0.2)', 'rgba(255,255,255,0.06)');
+        drawText('2. Select Vibeify-ios-unsigned.ipa', 310, 315, { size: 19, weight: '600', align: 'left', alpha: a2 });
+        drawGlass(280, 371, 720, 74, 14, a2, '#fb7185', 'rgba(251,113,133,0.16)');
+        drawText('3. Sign & Install using your Apple ID', 310, 408, { size: 19, weight: '700', align: 'left', color: '#fecdd3', alpha: a2 });
+        drawLowerThird('STEP 2', 'Sideload the .ipa to Your iPhone or iPad', 'Works with AltStore, Sideloadly (Mac/PC), or Xcode', '#fb7185', a2);
+      }
+
+      const a3 = sceneAlpha(t, 17.8, 28.5);
+      if (a3 > 0) {
+        drawGlass(140, 68, 440, 490, 30, a3, '#fb7185', '#0b1220');
+        drawText('VPN & Device Management', 360, 130, { size: 22, weight: '800', alpha: a3 });
+        drawText('Settings → General →', 360, 174, { size: 16, weight: '500', color: '#94a3b8', alpha: a3 });
+        drawGlass(180, 225, 360, 140, 18, a3, '#fb7185', 'rgba(251,113,133,0.14)');
+        drawText('your@icloud.com', 360, 268, { size: 19, weight: '700', alpha: a3 });
+        drawPill(360, 322, 'Tap "Trust"', '#fb7185', '#fecdd3', '#fff', a3, 17);
+        drawText('✓ Verified — Launch from Home Screen', 360, 435, { size: 16, weight: '700', color: '#86efac', alpha: a3 });
+
+        drawClipFrame('app_home', t - 17.8, 10.0, 616, 86, 570, 455, a3, 'Vibeify Running on iOS');
+        drawLowerThird('STEP 3', 'Trust Your Developer Profile & Open Vibeify', 'Settings → General → VPN & Device Management → Trust', '#fb7185', a3);
+      }
+
+      drawProgress(t, totalT, '#fb7185');
+    }
+
+    window.VIDEO_CONFIGS = {
+      'vibeify-promo': { duration: 32.5, audio: 'promo_tts.wav', render: renderPromo },
+      'vibeify-install-dmg': { duration: 30.0, audio: 'dmg_tts.wav', render: renderDmg },
+      'vibeify-install-exe': { duration: 27.8, audio: 'exe_tts.wav', render: renderExe },
+      'vibeify-install-apk': { duration: 25.0, audio: 'apk_tts.wav', render: renderApk },
+      'vibeify-install-ipa': { duration: 28.0, audio: 'ipa_tts.wav', render: renderIpa }
+    };
+
+    window.renderVideoFrame = (videoId, frameIndex, fps) => {
+      const cfg = window.VIDEO_CONFIGS[videoId];
+      if (!cfg) return null;
+      const t = frameIndex / fps;
+      ctx.clearRect(0, 0, W, H);
+      cfg.render(t, cfg.duration);
+      return canvas.toDataURL('image/png');
+    };
+  </script>
+</body>
+</html>
