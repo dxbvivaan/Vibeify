@@ -18,19 +18,39 @@ async function isServerReady() {
   try {
     const res = await fetch(`${APP_URL}/api/health`);
     if (!res.ok) return false;
+    const health = await res.json();
+    if (!health?.ok || health?.app !== 'vibeify' || !health?.distReady) {
+      return false;
+    }
     const htmlRes = await fetch(`${APP_URL}/`);
     if (!htmlRes.ok) return false;
     const text = await htmlRes.text();
-    return text.includes('<title>');
+    return text.includes('<title>Vibeify</title>');
   } catch {
     return false;
   }
+}
+
+function clearStalePortProcess() {
+  return new Promise((resolve) => {
+    if (process.platform === 'win32') {
+      resolve();
+      return;
+    }
+    const killer = spawn('sh', ['-c', `lsof -ti:${PORT} | xargs -r kill -9 2>/dev/null || true`], {
+      stdio: 'ignore',
+    });
+    killer.on('exit', () => resolve());
+    killer.on('error', () => resolve());
+  });
 }
 
 async function ensureBackendRunning() {
   if (await isServerReady()) {
     return;
   }
+
+  await clearStalePortProcess();
 
   const appRoot = resolveAppRoot();
   const serverEntry = path.join(appRoot, 'server', 'index.mjs');

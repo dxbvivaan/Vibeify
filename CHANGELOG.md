@@ -3,6 +3,11 @@
 All notable changes and bug fixes to **Vibeify** are documented in this file.
 Every new release bumps the version in `package.json` (`v1.0.0` → `v1.0.1`, etc.), updates this changelog, rebuilds desktop packages (`Vibeify-<version>.dmg`, `Vibeify-<version>-win-x64.zip`, `Vibeify-<version>-win-arm64.zip`), and pushes a matching git tag to GitHub.
 
+## [v1.0.4] - 2026-11-29
+
+### Fixed
+- Fixed black `Error` screen on macOS desktop launch caused by a stale/deleted app backend holding port `34157` (`isServerReady` previously matched `<title>Error</title>` on HTTP 404). `server/index.mjs` `/api/health` now reports `app: "vibeify"` and `distReady`, and `electron/main.cjs` verifies HTTP 200 `<title>Vibeify</title>` and clears stale processes on port `34157` before starting.
+
 ## [v1.0.3] - 2026-11-29
 
 ### Added

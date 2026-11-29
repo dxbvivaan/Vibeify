@@ -622,8 +622,11 @@ app.get('/api/health', async (_req, res) => {
     }
   }
 
+  const distIndex = path.join(ROOT_DIR, 'dist', 'index.html');
   res.json({
     ok: true,
+    app: 'vibeify',
+    distReady: process.env.SERVE_DIST === '1' && fs.existsSync(distIndex),
     ytdlpOk,
     ytdlpBin: YTDLP_BIN,
     ytdlpVersion,
