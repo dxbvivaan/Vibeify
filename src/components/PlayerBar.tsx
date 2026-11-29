@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Check,
   Download,
@@ -12,6 +12,7 @@ import {
   Shuffle,
   SkipBack,
   SkipForward,
+  SlidersHorizontal,
   Volume1,
   Volume2,
   VolumeX,
@@ -19,6 +20,7 @@ import {
 import { useLibrary } from '../context/LibraryContext';
 import { usePlayer } from '../context/PlayerContext';
 import { formatDuration, handleCoverImageError } from '../utils/format';
+import { EqualizerPopover } from './EqualizerPopover';
 import { DownloadedBadge } from './SpotifyIcons';
 import { WaveformScrubber } from './WaveformScrubber';
 
@@ -50,6 +52,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({ onOpenPlaylistOrContext })
     repeatMode,
     manualQueue,
     queueOpen,
+    eqEnabled,
     analyserRef,
     setQueueOpen,
     togglePlayPause,
@@ -70,6 +73,8 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({ onOpenPlaylistOrContext })
   const activePeaks = currentTrack
     ? waveformMap[currentTrack.id] || currentTrack.waveformPeaks || []
     : [];
+
+  const [eqOpen, setEqOpen] = useState(false);
 
   const effectiveVol = isMuted ? 0 : volume;
   const VolumeIcon = effectiveVol === 0 ? VolumeX : effectiveVol < 0.5 ? Volume1 : Volume2;
@@ -252,6 +257,21 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({ onOpenPlaylistOrContext })
         )}
 
         <button
+          data-eq-toggle="true"
+          onClick={() => setEqOpen((prev) => !prev)}
+          className={`relative p-1.5 transition cursor-pointer ${
+            eqOpen || eqEnabled ? 'text-[#1DB954]' : 'text-[#b3b3b3] hover:text-white'
+          }`}
+          title="Equalizer & Presets"
+          aria-label="Toggle equalizer"
+        >
+          <SlidersHorizontal className="w-4 h-4" />
+          {eqEnabled && (
+            <span className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[#1DB954]" />
+          )}
+        </button>
+
+        <button
           onClick={() => setQueueOpen((prev) => !prev)}
           className={`relative p-1.5 transition cursor-pointer ${
             queueOpen ? 'text-[#1DB954]' : 'text-[#b3b3b3] hover:text-white'
@@ -301,6 +321,8 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({ onOpenPlaylistOrContext })
           </div>
         </div>
       </div>
+
+      <EqualizerPopover open={eqOpen} onClose={() => setEqOpen(false)} />
     </footer>
   );
 };

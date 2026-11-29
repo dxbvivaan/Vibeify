@@ -7,6 +7,13 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import {
+  EQ_BANDS,
+  EQ_PRESETS,
+  loadSavedEqState,
+  saveEqState,
+  type EqPresetId,
+} from '../lib/equalizer';
 import { getOfflineAudioRecord } from '../lib/offlineStorage';
 import { buildTrackStreamQuery } from '../lib/publicPlaylistApi';
 import type { RepeatMode, Track } from '../types/music';
@@ -29,6 +36,13 @@ interface PlayerContextValue {
   upNextTracks: Track[];
   queueOpen: boolean;
   analyserRef: React.MutableRefObject<AnalyserNode | null>;
+  eqEnabled: boolean;
+  eqPreset: EqPresetId;
+  eqGains: number[];
+  toggleEq: () => void;
+  selectEqPreset: (presetId: EqPresetId) => void;
+  setEqBandGain: (index: number, db: number) => void;
+  resetEq: () => void;
   setQueueOpen: React.Dispatch<React.SetStateAction<boolean>>;
   playTrack: (track: Track, contextTracks?: Track[], contextName?: string, contextId?: string | null) => void;
   togglePlayPause: () => void;
@@ -124,7 +138,12 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [repeatMode, setRepeatMode] = useState<RepeatMode>('off');
   const [queueOpen, setQueueOpen] = useState(false);
 
-  // Primary element wired to Web Audio AnalyserNode (for local/offline blobs & same-origin catalog)
+  const initialEq = useMemo(() => loadSavedEqState(), []);
+  const [eqEnabled, setEqEnabled] = useState<boolean>(initialEq.enabled);
+  const [eqPreset, setEqPreset] = useState<EqPresetId>(initialEq.preset);
+  const [eqGains, setEqGains] = useState<number[]>(initialEq.gains);
+
+  // Primary element wired to Web Audio Equalizer graph when EQ is enabled
   const webAudioElRef = useRef<HTMLAudioElement | null>(null);
   // Secondary element without MediaElementSource (for arbitrary third-party stream URLs lacking CORS)
   const externalElRef = useRef<HTMLAudioElement | null>(null);
@@ -132,6 +151,8 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const audioCtxRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
+  const eqFiltersRef = useRef<BiquadFilterNode[]>([]);
+  const eqSourceConnectedRef = useRef(false);
   const currentObjectUrlRef = useRef<string | null>(null);
   const loadedTrackKeyRef = useRef<string | null>(null);
   const autoPlayNextLoadRef = useRef<boolean>(false);
@@ -156,8 +177,119 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return list.slice(idx + 1);
   }, [contextTrackIds, currentTrackId, tracksById]);
 
-  // Keep native HTML5 <audio> output direct (avoids Web Audio CoreAudio resampling/crackling)
-  const ensureAudioAnalyser = useCallback(() => {}, []);
+  // Lazy Web Audio 6-band EQ + soft-limiter graph (only attached when EQ is enabled)
+  const ensureEqGraph = useCallback(() => {
+    const el = webAudioElRef.current;
+    if (!el) return;
+    if (!audioCtxRef.current) {
+      const Ctx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!Ctx) return;
+      audioCtxRef.current = new Ctx();
+    }
+    const ctx = audioCtxRef.current;
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+    if (!eqSourceConnectedRef.current) {
+      try {
+        const src = ctx.createMediaElementSource(el);
+        const filters = EQ_BANDS.map((band) => {
+          const filter = ctx.createBiquadFilter();
+          filter.type = band.type;
+          filter.frequency.value = band.freq;
+          filter.Q.value = 1.1;
+          filter.gain.value = 0;
+          return filter;
+        });
+        const compressor = ctx.createDynamicsCompressor();
+        compressor.threshold.value = -3;
+        compressor.knee.value = 12;
+        compressor.ratio.value = 4;
+        compressor.attack.value = 0.003;
+        compressor.release.value = 0.15;
+
+        let prev: AudioNode = src;
+        for (const filter of filters) {
+          prev.connect(filter);
+          prev = filter;
+        }
+        prev.connect(compressor);
+        compressor.connect(ctx.destination);
+
+        eqFiltersRef.current = filters;
+        eqSourceConnectedRef.current = true;
+      } catch {
+        // Already connected or unsupported
+      }
+    }
+  }, []);
+
+  const ensureAudioAnalyser = useCallback(() => {
+    if (eqEnabled) ensureEqGraph();
+  }, [ensureEqGraph, eqEnabled]);
+
+  // Sync EQ gains smoothly & persist EQ settings
+  useEffect(() => {
+    saveEqState({ enabled: eqEnabled, preset: eqPreset, gains: eqGains });
+    if (eqEnabled) {
+      ensureEqGraph();
+    }
+    const ctx = audioCtxRef.current;
+    const filters = eqFiltersRef.current;
+    if (!ctx || filters.length === 0) return;
+
+    filters.forEach((filter, idx) => {
+      const targetGain = eqEnabled ? eqGains[idx] ?? 0 : 0;
+      filter.gain.setTargetAtTime(targetGain, ctx.currentTime, 0.015);
+    });
+  }, [ensureEqGraph, eqEnabled, eqGains, eqPreset]);
+
+  const toggleEq = useCallback(() => {
+    setEqEnabled((prev) => {
+      const next = !prev;
+      if (next) ensureEqGraph();
+      return next;
+    });
+  }, [ensureEqGraph]);
+
+  const selectEqPreset = useCallback(
+    (presetId: EqPresetId) => {
+      const preset = EQ_PRESETS.find((p) => p.id === presetId);
+      if (!preset) return;
+      setEqPreset(presetId);
+      setEqGains([...preset.gains]);
+      if (presetId === 'flat') {
+        setEqEnabled(false);
+      } else {
+        setEqEnabled(true);
+        ensureEqGraph();
+      }
+    },
+    [ensureEqGraph]
+  );
+
+  const setEqBandGain = useCallback(
+    (index: number, db: number) => {
+      const clamped = Math.max(-12, Math.min(12, db));
+      setEqGains((prev) => {
+        const next = [...prev];
+        next[index] = clamped;
+        return next;
+      });
+      setEqPreset('custom');
+      setEqEnabled(true);
+      ensureEqGraph();
+    },
+    [ensureEqGraph]
+  );
+
+  const resetEq = useCallback(() => {
+    setEqPreset('flat');
+    setEqGains([0, 0, 0, 0, 0, 0]);
+    setEqEnabled(false);
+  }, []);
 
   const nextTrackRef = useRef<() => void>(() => {});
 
@@ -738,6 +870,13 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         upNextTracks,
         queueOpen,
         analyserRef,
+        eqEnabled,
+        eqPreset,
+        eqGains,
+        toggleEq,
+        selectEqPreset,
+        setEqBandGain,
+        resetEq,
         setQueueOpen,
         playTrack,
         togglePlayPause,

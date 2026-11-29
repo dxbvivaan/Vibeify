@@ -3,6 +3,14 @@
 All notable changes and bug fixes to **Vibeify** are documented in this file.
 Every new release bumps the version in `package.json` (`v1.0.0` → `v1.0.1`, etc.), updates this changelog, rebuilds desktop packages (`Vibeify-<version>.dmg`, `Vibeify-<version>-win-x64.zip`, `Vibeify-<version>-win-arm64.zip`), and pushes a matching git tag to GitHub.
 
+## [v1.0.2] - 2026-11-29
+
+### Added
+- **Built-in 6-Band Equalizer & Presets** (`src/lib/equalizer.ts`, `src/components/EqualizerPopover.tsx`, `src/context/PlayerContext.tsx`, `src/components/PlayerBar.tsx`):
+  - Interactive Liquid Glass Equalizer popover in `PlayerBar` with 6 frequency sliders (`60Hz`, `170Hz`, `400Hz`, `1kHz`, `3.5kHz`, `10kHz`, `-12dB` to `+12dB`) and `localStorage` persistence.
+  - Presets: **Flat**, **Bass Boost**, **Vocal Clarity**, **Electronic**, **Acoustic**, **Late Night**, and **Custom**.
+  - Lazy Web Audio `BiquadFilterNode` + `DynamicsCompressorNode` soft-limiter pipeline so EQ never clips when boosting bass and leaves native audio untouched when bypassed.
+
 ## [v1.0.1] - 2026-11-28
 
 ### Added
