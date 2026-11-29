@@ -116,11 +116,12 @@ npm run build
 ```
 
 ### 4. Build Desktop Packages
-- **macOS `.dmg`** (outputs `release/Vibeify-1.0.0.dmg`):
+- **macOS `.dmg`** (outputs `release/Vibeify-<version>.dmg`):
   ```bash
   npm run build:dmg
   ```
-- **macOS `.pkg`** (outputs `release/Vibeify-1.0.0.pkg`):
+  > **macOS Gatekeeper ("Vibeify" Not Opened)**: Because the macOS build is ad-hoc signed rather than notarized with a paid Apple Developer ID, click **Done** (do not move to Trash), open **System Settings → Privacy & Security**, scroll to **Security**, and click **Open Anyway** next to `"Vibeify" was blocked to protect your Mac`.
+- **macOS `.pkg`** (outputs `release/Vibeify-<version>.pkg`):
   ```bash
   npm run build:pkg
   ```
