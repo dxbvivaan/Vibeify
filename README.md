@@ -2,17 +2,6 @@
 
 An ad-free, offline-capable music streaming and desktop player built with **React**, **TypeScript**, **Tailwind CSS v4**, **Node.js / Express**, **yt-dlp**, **IndexedDB**, and **Electron**.
 
-## Official YouTube Channel
-
-Subscribe to **Vibeify Official** for app updates, new releases, and step-by-step installation guides:
-👉 **[Subscribe to Vibeify Official on YouTube](https://www.youtube.com/channel/UCMXk0R1BW7D0x4hLEKmK3pw?sub_confirmation=1)** (`@Vibeify-h4f`)
-
-- **Promo & Overview:** https://youtu.be/xsQOlxDu8AY
-- **macOS (`.dmg`) Install Guide:** https://youtu.be/Qv2AKy7BKfs
-- **Windows (`.exe`) Install Guide:** https://youtu.be/C3OQPZD2G2o
-- **Android (`.apk`) Install Guide:** https://youtu.be/jHSJEsARFMw
-- **iOS (`.ipa`) Install Guide:** https://youtu.be/ltVChN_PyN8
-
 ---
 
 ## Features
