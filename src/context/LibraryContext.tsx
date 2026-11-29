@@ -7,6 +7,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { apiUrl } from '../lib/apiConfig';
 import {
   CATALOG_TRACKS,
   TOP_50_HITS_PLAYLIST_ID,
@@ -185,7 +186,7 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   // Check local Node + yt-dlp backend availability
   useEffect(() => {
-    fetch('/api/health')
+    fetch(apiUrl('/api/health'))
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (data?.ok) {

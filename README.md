@@ -132,6 +132,10 @@ npm run build
   ```bash
   npm run build:win-arm64
   ```
+- **Android (`.apk`) & iOS (unsigned `.ipa`) via Capacitor + GitHub Actions**:
+  - Native projects live in `android/` and `ios/` (`appId: com.dxbvivaan.vibeify`).
+  - Set `VITE_API_BASE_URL` (or `localStorage.vibeify_api_base_url`) to your backend URL if streaming/downloading on mobile; local audio imports and IndexedDB offline playback work completely on-device.
+  - Cloud builds run automatically via `.github/workflows/build-android.yml` and `.github/workflows/build-ios.yml`.
 
 ---
 

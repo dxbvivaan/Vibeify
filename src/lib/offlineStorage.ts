@@ -1,3 +1,4 @@
+import { apiUrl } from './apiConfig';
 import type {
   OfflineAudioRecord,
   OfflineStorageStats,
@@ -224,7 +225,7 @@ export async function downloadTrackViaBackend(
   onProgress?: (percent: number) => void
 ): Promise<OfflineAudioRecord> {
   onProgress?.(6);
-  const response = await fetch('/api/download', {
+  const response = await fetch(apiUrl('/api/download'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({

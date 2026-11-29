@@ -1,3 +1,4 @@
+import { apiUrl } from './apiConfig';
 import { generateDeterministicPeaks } from './offlineStorage';
 import type { Playlist, Track } from '../types/music';
 
@@ -51,7 +52,7 @@ export function prefetchTracksBackend(tracks: Track[], downloadedIds?: Set<strin
 
   if (queries.length === 0) return;
 
-  fetch('/api/prefetch', {
+  fetch(apiUrl('/api/prefetch'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ queries }),
@@ -62,7 +63,7 @@ export async function resolveTrackCoversBackend(
   tracks: Array<Pick<Track, 'id' | 'title' | 'artist'>>
 ): Promise<Record<string, string>> {
   if (tracks.length === 0) return {};
-  const res = await fetch('/api/resolve-covers', {
+  const res = await fetch(apiUrl('/api/resolve-covers'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ tracks }),
@@ -75,7 +76,7 @@ export async function resolveTrackCoversBackend(
 export async function importPublicSpotifyPlaylist(
   url: string
 ): Promise<ImportedPublicPlaylistResult> {
-  const res = await fetch('/api/import-public-playlist', {
+  const res = await fetch(apiUrl('/api/import-public-playlist'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ url }),
@@ -117,7 +118,7 @@ export async function searchOnlineAudioTracks(query: string): Promise<Track[]> {
   const clean = query.trim();
   if (!clean) return [];
 
-  const res = await fetch(`/api/search?q=${encodeURIComponent(clean)}`);
+  const res = await fetch(apiUrl(`/api/search?q=${encodeURIComponent(clean)}`));
   const payload = await res.json();
   if (!res.ok) {
     throw new Error(payload?.error || `Search failed (${res.status})`);

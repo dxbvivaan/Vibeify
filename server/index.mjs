@@ -16,6 +16,7 @@ const ROOT_DIR = path.resolve(__dirname, '..');
 dotenv.config({ path: path.join(ROOT_DIR, '.env') });
 
 const PORT = Number(process.env.API_PORT || 3001);
+const HOST = process.env.API_HOST || '127.0.0.1';
 const LOCAL_YTDLP_EXE = path.join(__dirname, 'bin', 'yt-dlp.exe');
 const LOCAL_YTDLP_BUNDLE = path.join(__dirname, 'bin', 'yt-dlp-bundle', 'yt-dlp_macos');
 const LOCAL_YTDLP = path.join(__dirname, 'bin', 'yt-dlp');
@@ -597,6 +598,10 @@ app.use(
       'http://localhost:5173',
       `http://127.0.0.1:${PORT}`,
       `http://localhost:${PORT}`,
+      'capacitor://localhost',
+      'ionic://localhost',
+      'http://localhost',
+      'https://localhost',
     ],
     credentials: true,
   })
@@ -1058,7 +1063,7 @@ if (process.env.SERVE_DIST === '1' && fs.existsSync(distDir)) {
   });
 }
 
-app.listen(PORT, '127.0.0.1', () => {
-  console.log(`[API] Local Spotify yt-dlp backend listening at http://127.0.0.1:${PORT}`);
+app.listen(PORT, HOST, () => {
+  console.log(`[API] Local Spotify yt-dlp backend listening at http://${HOST}:${PORT}`);
   console.log(`[API] Using yt-dlp binary: ${YTDLP_BIN}`);
 });

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Vibeify</string>
+    <string name="title_activity_main">Vibeify</string>
+    <string name="package_name">com.dxbvivaan.vibeify</string>
+    <string name="custom_url_scheme">com.dxbvivaan.vibeify</string>
+</resources>

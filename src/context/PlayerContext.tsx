@@ -7,6 +7,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { apiUrl } from '../lib/apiConfig';
 import {
   EQ_BANDS,
   EQ_PRESETS,
@@ -464,7 +465,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         }
         const directTarget = buildTrackStreamQuery(currentTrack);
         if (directTarget) {
-          srcUrl = `/api/stream?q=${encodeURIComponent(directTarget)}`;
+          srcUrl = apiUrl(`/api/stream?q=${encodeURIComponent(directTarget)}`);
         }
       } else if (!srcUrl && currentTrack.audioUrl) {
         srcUrl = currentTrack.audioUrl;

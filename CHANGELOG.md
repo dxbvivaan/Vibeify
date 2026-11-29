@@ -3,6 +3,15 @@
 All notable changes and bug fixes to **Vibeify** are documented in this file.
 Every new release bumps the version in `package.json` (`v1.0.0` → `v1.0.1`, etc.), updates this changelog, rebuilds desktop packages (`Vibeify-<version>.dmg`, `Vibeify-<version>-win-x64.zip`, `Vibeify-<version>-win-arm64.zip`), and pushes a matching git tag to GitHub.
 
+## [v1.0.3] - 2026-11-29
+
+### Added
+- **Capacitor Android & iOS Mobile Support** (`capacitor.config.ts`, `android/`, `ios/`, `src/lib/apiConfig.ts`):
+  - Decoupled all frontend `/api/*` requests via `apiUrl()` (`VITE_API_BASE_URL` env or `vibeify_api_base_url` localStorage fallback to localhost for Electron/desktop).
+  - Configured Android (`AndroidManifest.xml`: `INTERNET`, `WAKE_LOCK`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `usesCleartextTraffic`) and iOS (`Info.plist`: `UIBackgroundModes` -> `audio`, `NSAppTransportSecurity` -> `NSAllowsArbitraryLoads`).
+- **GitHub Actions Cloud Builds**:
+  - Added `.github/workflows/build-android.yml` (`Vibeify-android.apk`) and `.github/workflows/build-ios.yml` (`Vibeify-ios-unsigned.ipa`) with artifact uploads and release attachment on `v*` tags.
+
 ## [v1.0.2] - 2026-11-29
 
 ### Added
