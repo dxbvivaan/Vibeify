@@ -114,9 +114,28 @@ export async function importPublicSpotifyPlaylist(
   return { playlist, tracks };
 }
 
-export async function searchOnlineAudioTracks(query: string): Promise<Track[]> {
+export interface ArtistProfile {
+  name: string;
+  genre: string;
+  songCount: number;
+  artworkUrl: string;
+}
+
+export interface LyricLine {
+  timeSec: number | null;
+  text: string;
+}
+
+export interface LyricsPayload {
+  synced: boolean;
+  lines: LyricLine[];
+}
+
+export async function searchOnlineWithArtist(
+  query: string
+): Promise<{ tracks: Track[]; artistProfile: ArtistProfile | null }> {
   const clean = query.trim();
-  if (!clean) return [];
+  if (!clean) return { tracks: [], artistProfile: null };
 
   const res = await fetch(apiUrl(`/api/search?q=${encodeURIComponent(clean)}`));
   const payload = await res.json();
@@ -125,11 +144,34 @@ export async function searchOnlineAudioTracks(query: string): Promise<Track[]> {
   }
 
   const now = Date.now();
-  return (payload.tracks || []).map(
+  const tracks = (payload.tracks || []).map(
     (t: Omit<Track, 'addedAt' | 'waveformPeaks'>) => ({
       ...t,
       addedAt: now,
       waveformPeaks: generateDeterministicPeaks(t.id, 72),
     })
   );
+  return {
+    tracks,
+    artistProfile: payload.artistProfile || null,
+  };
+}
+
+export async function searchOnlineAudioTracks(query: string): Promise<Track[]> {
+  const { tracks } = await searchOnlineWithArtist(query);
+  return tracks;
+}
+
+export async function fetchTrackLyrics(title: string, artist: string): Promise<LyricsPayload> {
+  const res = await fetch(
+    apiUrl(`/api/lyrics?title=${encodeURIComponent(title)}&artist=${encodeURIComponent(artist)}`)
+  );
+  const payload = await res.json();
+  if (!res.ok) {
+    throw new Error(payload?.error || `Lyrics lookup failed (${res.status})`);
+  }
+  return {
+    synced: Boolean(payload.synced),
+    lines: Array.isArray(payload.lines) ? payload.lines : [],
+  };
 }

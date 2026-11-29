@@ -4,6 +4,7 @@ import {
   Download,
   ListMusic,
   Loader2,
+  Mic2,
   Pause,
   Play,
   Plus,
@@ -21,6 +22,7 @@ import { useLibrary } from '../context/LibraryContext';
 import { usePlayer } from '../context/PlayerContext';
 import { formatDuration, handleCoverImageError } from '../utils/format';
 import { EqualizerPopover } from './EqualizerPopover';
+import { LyricsModal } from './LyricsModal';
 import { DownloadedBadge } from './SpotifyIcons';
 import { WaveformScrubber } from './WaveformScrubber';
 
@@ -75,6 +77,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({ onOpenPlaylistOrContext })
     : [];
 
   const [eqOpen, setEqOpen] = useState(false);
+  const [lyricsOpen, setLyricsOpen] = useState(false);
 
   const effectiveVol = isMuted ? 0 : volume;
   const VolumeIcon = effectiveVol === 0 ? VolumeX : effectiveVol < 0.5 ? Volume1 : Volume2;
@@ -257,6 +260,21 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({ onOpenPlaylistOrContext })
         )}
 
         <button
+          data-lyrics-toggle="true"
+          onClick={() => setLyricsOpen((prev) => !prev)}
+          className={`relative p-1.5 transition cursor-pointer ${
+            lyricsOpen ? 'text-[#1DB954]' : 'text-[#b3b3b3] hover:text-white'
+          }`}
+          title="Line-by-Line Lyrics"
+          aria-label="Toggle lyrics"
+        >
+          <Mic2 className="w-4 h-4" />
+          {lyricsOpen && (
+            <span className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[#1DB954]" />
+          )}
+        </button>
+
+        <button
           data-eq-toggle="true"
           onClick={() => setEqOpen((prev) => !prev)}
           className={`relative p-1.5 transition cursor-pointer ${
@@ -323,6 +341,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({ onOpenPlaylistOrContext })
       </div>
 
       <EqualizerPopover open={eqOpen} onClose={() => setEqOpen(false)} />
+      <LyricsModal open={lyricsOpen} onClose={() => setLyricsOpen(false)} />
     </footer>
   );
 };

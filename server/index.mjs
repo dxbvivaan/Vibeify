@@ -633,11 +633,95 @@ app.get('/api/health', async (_req, res) => {
   });
 });
 
-// Fast online song search via YouTube Music (with yt-dlp fallback) + automatic top-result pre-warm
+// Fast online song search via YouTube Music (with yt-dlp fallback) + full artist discography lookup
+const lyricsCache = new Map();
+
+function parseLrcLyrics(lrcText) {
+  const lines = [];
+  for (const rawLine of String(lrcText || '').split('\n')) {
+    const match = rawLine.match(/^\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]\s*(.*)$/);
+    if (!match) continue;
+    const mins = Number(match[1]);
+    const secs = Number(match[2]);
+    const msStr = (match[3] || '0').padEnd(3, '0').slice(0, 3);
+    const timeSec = mins * 60 + secs + Number(msStr) / 1000;
+    const text = match[4].trim();
+    if (text) {
+      lines.push({ timeSec, text });
+    }
+  }
+  return lines;
+}
+
+async function fetchArtistDiscography(query) {
+  const clean = query.trim();
+  if (clean.length < 2) return null;
+  try {
+    const artistRes = await fetch(
+      `https://itunes.apple.com/search?term=${encodeURIComponent(clean)}&entity=musicArtist&limit=1`
+    );
+    if (!artistRes.ok) return null;
+    const artistData = await artistRes.json();
+    const artist = artistData?.results?.[0];
+    if (!artist?.artistId || !artist?.artistName) return null;
+
+    const qLower = clean.toLowerCase();
+    const aLower = artist.artistName.toLowerCase();
+    if (aLower !== qLower && !aLower.includes(qLower) && !qLower.includes(aLower)) {
+      return null;
+    }
+
+    const songsRes = await fetch(
+      `https://itunes.apple.com/lookup?id=${artist.artistId}&entity=song&limit=100`
+    );
+    if (!songsRes.ok) return null;
+    const songsData = await songsRes.json();
+    const rawSongs = (songsData?.results || []).filter(
+      (r) => r.wrapperType === 'track' && r.kind === 'song' && r.trackName
+    );
+    if (rawSongs.length === 0) return null;
+
+    const seenTitles = new Set();
+    const tracks = [];
+    for (const item of rawSongs) {
+      const titleKey = item.trackName.trim().toLowerCase();
+      if (seenTitles.has(titleKey)) continue;
+      seenTitles.add(titleKey);
+      const art = item.artworkUrl100
+        ? item.artworkUrl100.replace(/\/\d+x\d+bb\./, '/544x544bb.')
+        : FALLBACK_COVER;
+      tracks.push({
+        id: `itunes-${item.trackId}`,
+        title: item.trackName,
+        artist: item.artistName || artist.artistName,
+        album: item.collectionName || 'Single',
+        genre: item.primaryGenreName || artist.primaryGenreName || 'Music',
+        duration: Math.max(1, Math.round((item.trackTimeMillis || 180000) / 1000)),
+        audioUrl: `${item.trackName} ${item.artistName || artist.artistName}`,
+        coverUrl: art,
+        accentColor: '#1DB954',
+        source: 'online',
+      });
+    }
+
+    return {
+      artistProfile: {
+        name: artist.artistName,
+        genre: artist.primaryGenreName || 'Artist',
+        songCount: tracks.length,
+        artworkUrl: tracks[0]?.coverUrl || FALLBACK_COVER,
+      },
+      tracks,
+    };
+  } catch {
+    return null;
+  }
+}
+
 app.get('/api/search', async (req, res) => {
   const q = String(req.query.q || '').trim();
   if (!q) {
-    res.json({ tracks: [] });
+    res.json({ tracks: [], artistProfile: null });
     return;
   }
 
@@ -645,16 +729,30 @@ app.get('/api/search', async (req, res) => {
   const cached = searchCache.get(key);
   if (cached && cached.expiresAt > Date.now()) {
     enqueuePrefetchQueries(cached.tracks.slice(0, 2).map((t) => t.audioUrl));
-    res.json({ tracks: cached.tracks });
+    res.json({ tracks: cached.tracks, artistProfile: cached.artistProfile || null });
     return;
   }
 
   try {
-    let tracks = [];
-    try {
-      tracks = await searchYouTubeMusic(q, 10);
-    } catch {
-      tracks = [];
+    const [ytmResult, artistResult] = await Promise.all([
+      searchYouTubeMusic(q, 20).catch(() => []),
+      fetchArtistDiscography(q).catch(() => null),
+    ]);
+
+    let tracks = ytmResult;
+    const artistProfile = artistResult?.artistProfile || null;
+
+    if (artistResult?.tracks?.length) {
+      const seen = new Set(tracks.map((t) => `${t.title.toLowerCase()}::${t.artist.toLowerCase()}`));
+      const merged = [...tracks];
+      for (const t of artistResult.tracks) {
+        const sig = `${t.title.toLowerCase()}::${t.artist.toLowerCase()}`;
+        if (!seen.has(sig)) {
+          seen.add(sig);
+          merged.push(t);
+        }
+      }
+      tracks = merged;
     }
 
     if (tracks.length === 0) {
@@ -687,11 +785,69 @@ app.get('/api/search', async (req, res) => {
         });
     }
 
-    searchCache.set(key, { tracks, expiresAt: Date.now() + SEARCH_TTL_MS });
+    searchCache.set(key, { tracks, artistProfile, expiresAt: Date.now() + SEARCH_TTL_MS });
     enqueuePrefetchQueries(tracks.slice(0, 2).map((t) => t.audioUrl));
-    res.json({ tracks });
+    res.json({ tracks, artistProfile });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Online search failed';
+    res.status(500).json({ error: message });
+  }
+});
+
+// Line-by-line synced lyrics lookup via LRCLIB
+app.get('/api/lyrics', async (req, res) => {
+  const title = String(req.query.title || '').trim();
+  const artist = String(req.query.artist || '').trim();
+  if (!title) {
+    res.status(400).json({ error: 'Missing title parameter' });
+    return;
+  }
+
+  const cacheKey = `${title.toLowerCase()}::${artist.toLowerCase()}`;
+  const cached = lyricsCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    res.json(cached.payload);
+    return;
+  }
+
+  try {
+    let record = null;
+    const cleanTitle = title.replace(/\s*\([^)]*\)\s*/g, ' ').trim();
+    const getUrl = `https://lrclib.net/api/get?track_name=${encodeURIComponent(cleanTitle)}&artist_name=${encodeURIComponent(artist)}`;
+    const r1 = await fetch(getUrl, { headers: { 'User-Agent': 'Vibeify/1.0.4' } });
+    if (r1.ok) {
+      record = await r1.json();
+    } else {
+      const searchUrl = `https://lrclib.net/api/search?q=${encodeURIComponent(`${cleanTitle} ${artist}`.trim())}`;
+      const r2 = await fetch(searchUrl, { headers: { 'User-Agent': 'Vibeify/1.0.4' } });
+      if (r2.ok) {
+        const list = await r2.json();
+        if (Array.isArray(list) && list.length > 0) {
+          record = list.find((x) => x.syncedLyrics) || list[0];
+        }
+      }
+    }
+
+    let payload = { synced: false, lines: [] };
+    if (record?.syncedLyrics) {
+      const lines = parseLrcLyrics(record.syncedLyrics);
+      if (lines.length > 0) {
+        payload = { synced: true, lines };
+      }
+    }
+    if (payload.lines.length === 0 && record?.plainLyrics) {
+      const lines = String(record.plainLyrics)
+        .split('\n')
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .map((text) => ({ timeSec: null, text }));
+      payload = { synced: false, lines };
+    }
+
+    lyricsCache.set(cacheKey, { payload, expiresAt: Date.now() + 24 * 60 * 60 * 1000 });
+    res.json(payload);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Lyrics lookup failed';
     res.status(500).json({ error: message });
   }
 });

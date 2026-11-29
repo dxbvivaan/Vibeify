@@ -3,6 +3,7 @@ import { Globe, Loader2, Pause, Play, Search } from 'lucide-react';
 import { BROWSE_GENRES } from '../data/catalog';
 import { useLibrary } from '../context/LibraryContext';
 import { usePlayer } from '../context/PlayerContext';
+import { searchOnlineWithArtist, type ArtistProfile } from '../lib/publicPlaylistApi';
 import type { ActiveView, Track } from '../types/music';
 import { FALLBACK_TRACK_COVER, handleCoverImageError } from '../utils/format';
 import { PlaylistArtwork } from '../components/PlaylistArtwork';
@@ -24,6 +25,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
   const { currentTrack, isPlaying, playTrack } = usePlayer();
 
   const [onlineResults, setOnlineResults] = useState<Track[]>([]);
+  const [artistProfile, setArtistProfile] = useState<ArtistProfile | null>(null);
   const [searchingOnline, setSearchingOnline] = useState(false);
   const searchSeqRef = useRef(0);
 
@@ -33,6 +35,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
     const raw = query.trim();
     if (!raw || raw.startsWith(':') || raw.length < 2) {
       setOnlineResults([]);
+      setArtistProfile(null);
       setSearchingOnline(false);
       return;
     }
@@ -41,9 +44,10 @@ export const SearchView: React.FC<SearchViewProps> = ({
     const timer = setTimeout(async () => {
       setSearchingOnline(true);
       try {
-        const tracks = await searchOnline(raw);
+        const { tracks, artistProfile: profile } = await searchOnlineWithArtist(raw);
         if (searchSeqRef.current !== seq) return;
         setOnlineResults(tracks);
+        setArtistProfile(profile);
         if (tracks.length > 0) {
           prefetchTracks(tracks.slice(0, 3));
         }
@@ -218,6 +222,28 @@ export const SearchView: React.FC<SearchViewProps> = ({
         </div>
       ) : (
         <>
+          {artistProfile && (
+            <div className="flex items-center gap-4 p-5 rounded-2xl liquid-glass-panel border border-white/15">
+              <img
+                src={artistProfile.artworkUrl || FALLBACK_TRACK_COVER}
+                onError={handleCoverImageError}
+                alt={artistProfile.name}
+                className="w-20 h-20 rounded-full object-cover shadow-xl border border-white/15 shrink-0"
+              />
+              <div className="min-w-0 space-y-1">
+                <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#1DB954]/20 border border-[#1DB954]/40 text-[#1DB954] text-[11px] font-bold uppercase tracking-wider">
+                  Artist Discography
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-white truncate">
+                  {artistProfile.name}
+                </h2>
+                <p className="text-xs sm:text-sm text-[#b3b3b3]">
+                  {artistProfile.genre} • {combinedTracks.length} songs available to stream &amp; download
+                </p>
+              </div>
+            </div>
+          )}
+
           {topTrack && (
             <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-6">
               <div className="space-y-3">
