@@ -46,3 +46,8 @@ release/
 
 # Local downloaded binaries
 server/bin/
+
+# Local song library (downloaded audio and runtime index)
+data/
+*.part
+*.ytdl
