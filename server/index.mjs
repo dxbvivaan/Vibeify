@@ -8,6 +8,7 @@ import { promisify } from 'node:util';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import express from 'express';
+import { registerLibraryRoutes } from './library.mjs';
 
 const execFileAsync = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -1212,6 +1213,13 @@ app.post('/api/import-public-playlist', async (req, res) => {
     const message = err instanceof Error ? err.message : 'Failed to import public playlist';
     res.status(500).json({ error: message });
   }
+});
+
+registerLibraryRoutes(app, {
+  rootDir: ROOT_DIR,
+  ytdlpBin: YTDLP_BIN,
+  resolveDownloadTarget: resolveWatchUrlFromQuery,
+  audioFormatSelector: AUDIO_FORMAT_SELECTOR,
 });
 
 const distDir = path.join(ROOT_DIR, 'dist');
